@@ -29,11 +29,11 @@ var (
 func create() error {
 	var err error
 
-	uploadDir, err = filepath.Abs("../upload")
+	uploadDir, err = filepath.Abs("upload")
 	if err != nil {
 		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
 	}
-	resultDir, err = filepath.Abs("../result")
+	resultDir, err = filepath.Abs("result")
 	if err != nil {
 		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
 	}
@@ -132,10 +132,10 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 
 // GetPage отдаёт статическую HTML-страницу
 func GetPage(w http.ResponseWriter, r *http.Request) {
-	pagePath := filepath.Join("../", "index.html")
+	pagePath := "index.html"
 	if _, err := os.Stat(pagePath); os.IsNotExist(err) {
-		http.Error(w, "Страница не найдена", http.StatusNotFound)
 		log.Fatalf("Файл %s не существует", pagePath)
+		http.Error(w, "Страница не найдена", http.StatusNotFound)
 		return
 	}
 	http.ServeFile(w, r, pagePath)
