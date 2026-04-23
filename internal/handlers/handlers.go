@@ -14,26 +14,43 @@ import (
 )
 
 const (
-	uploadDir     = "../uploads"
-	resultDir     = "../result"
-	staticDir     = "../static"
 	maxUploadSize = 10 << 20
 )
 
-// uploadsRoot - корневая директория для безопасной работы с загруженными файлами
-var uploadsRoot *os.Root
+var (
+	uploadDir string
+	resultDir string
+	staticDir string
+	// uploadsRoot - корневая директория для безопасной работы с загруженными файлами
+	uploadsRoot *os.Root
+)
 
 // Создаём директории при старте
 // Открываем корень для безопасной работы с файлами
 func create() error {
-	if err := os.MkdirAll(uploadDir, 0755); err != nil {
+	var err error
+
+	uploadDir, err = filepath.Abs("../upload")
+	if err != nil {
+		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
+	}
+	resultDir, err = filepath.Abs("../result")
+	if err != nil {
+		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
+	}
+	staticDir, err = filepath.Abs("../static")
+	if err != nil {
+		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
+	}
+	err = os.MkdirAll(uploadDir, 0755)
+	if err != nil {
 		return fmt.Errorf("Не удалось создать директорию %s: %v", uploadDir, err)
 	}
-	if err := os.MkdirAll(resultDir, 0755); err != nil {
+	err = os.MkdirAll(resultDir, 0755)
+	if err != nil {
 		return fmt.Errorf("Не удалось создать директорию %s: %v", resultDir, err)
 	}
 
-	var err error
 	uploadsRoot, err = os.OpenRoot(uploadDir)
 	if err != nil {
 		return fmt.Errorf("Не удалось открыть корень директории %s: %v", uploadDir, err)
