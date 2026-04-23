@@ -20,7 +20,6 @@ const (
 var (
 	uploadDir string
 	resultDir string
-	staticDir string
 	// uploadsRoot - корневая директория для безопасной работы с загруженными файлами
 	uploadsRoot *os.Root
 )
@@ -35,10 +34,6 @@ func create() error {
 		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
 	}
 	resultDir, err = filepath.Abs("../result")
-	if err != nil {
-		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
-	}
-	staticDir, err = filepath.Abs("../static")
 	if err != nil {
 		return fmt.Errorf("Не удалось получить полный путь директории: %v", err)
 	}
@@ -137,7 +132,7 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 
 // GetPage отдаёт статическую HTML-страницу
 func GetPage(w http.ResponseWriter, r *http.Request) {
-	pagePath := filepath.Join(staticDir, "index.html")
+	pagePath := filepath.Join("../", "index.html")
 	if _, err := os.Stat(pagePath); os.IsNotExist(err) {
 		http.Error(w, "Страница не найдена", http.StatusNotFound)
 		log.Fatalf("Файл %s не существует", pagePath)
