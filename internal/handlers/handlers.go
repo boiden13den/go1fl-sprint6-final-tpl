@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	maxUploadSize = 10 << 20
+	maxMemorySize = 10 << 20
 )
 
 var (
@@ -55,28 +55,34 @@ func create() error {
 
 // UploadFile обрабатывает загрузку файла, конвертирует его и отдаёт результат на скачивание
 func UploadFile(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "Метод не разрешён", http.StatusInternalServerError)
+		return
+	}
 	err := create()
 	if err != nil {
-		log.Fatalf("%v", err)
+		log.Printf("%v", err)
 		http.Error(w, "Не удалось загрузить приложение", http.StatusInternalServerError)
 		return
 	}
-	err = r.ParseMultipartForm(maxUploadSize)
+	err = r.ParseMultipartForm(maxMemorySize)
 	if err != nil {
-		http.Error(w, "Файл слишком большой или форма повреждена", http.StatusBadRequest)
+		log.Printf("Файл слишком большой или форма повреждена: %v", err)
+		http.Error(w, "Файл слишком большой или форма повреждена", http.StatusInternalServerError)
 		return
 	}
 
 	file, handler, err := r.FormFile("myFile")
 	if err != nil {
-		http.Error(w, "Не удалось получить файл из формы", http.StatusBadRequest)
+		log.Printf("Не удалось получить файл из формы: %v", err)
+		http.Error(w, "Не удалось получить файл из формы", http.StatusInternalServerError)
 		return
 	}
 	defer file.Close()
 
 	dst, err := uploadsRoot.Create(handler.Filename)
 	if err != nil {
-		log.Fatalf("Ошибка создания файла в uploads: %v", err)
+		log.Printf("Ошибка создания файла в uploads: %v", err)
 		http.Error(w, "Не удалось сохранить файл", http.StatusInternalServerError)
 		return
 	}
@@ -85,7 +91,7 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 	// копируем содержимое загруженного файла в новый файл
 	_, err = io.Copy(dst, file)
 	if err != nil {
-		log.Fatalf("Ошибка копирования файла: %v", err)
+		log.Printf("Ошибка копирования файла: %v", err)
 		http.Error(w, "Не удалось записать файл", http.StatusInternalServerError)
 		return
 	}
@@ -97,7 +103,7 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 
 	resultFile, err := os.OpenFile(resultFilePath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
 	if err != nil {
-		log.Fatalf("Ошибка создания временного файла: %v", err)
+		log.Printf("Ошибка создания временного файла: %v", err)
 		http.Error(w, "Не удалось создать файл результата", http.StatusInternalServerError)
 		return
 	}
@@ -114,13 +120,13 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		converted := service.ConvertString(scanner.Text())
 		_, err := fmt.Fprintln(resultFile, converted)
 		if err != nil {
-			log.Fatalf("Ошибка записи в результат: %v", err)
+			log.Printf("Ошибка записи в результат: %v", err)
 			http.Error(w, "Ошибка обработки данных", http.StatusInternalServerError)
 			return
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		log.Fatalf("Ошибка чтения файла: %v", err)
+		log.Printf("Ошибка чтения файла: %v", err)
 		http.Error(w, "Ошибка чтения файла", http.StatusInternalServerError)
 		return
 	}
@@ -134,8 +140,8 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 func GetPage(w http.ResponseWriter, r *http.Request) {
 	pagePath := "index.html"
 	if _, err := os.Stat(pagePath); os.IsNotExist(err) {
-		log.Fatalf("Файл %s не существует", pagePath)
-		http.Error(w, "Страница не найдена", http.StatusNotFound)
+		log.Printf("Файл %s не существует", pagePath)
+		http.Error(w, "Страница не найдена", http.StatusInternalServerError)
 		return
 	}
 	http.ServeFile(w, r, pagePath)
